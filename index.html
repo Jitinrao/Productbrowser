@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Product Browser</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #6c63ff;
+    --accent-dim: #4c45cc;
+    --text: #e8eaf6;
+    --muted: #8b90b8;
+    --green: #4caf82;
+    --radius: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+  header .badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .controls {
+    padding: 20px 32px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  select, input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+
+  label { color: var(--muted); font-size: 12px; font-weight: 500; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+
+  .main { padding: 24px 32px; }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .status-bar .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    transition: border-color 0.2s, transform 0.15s;
+    cursor: default;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .card-name {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    line-height: 1.4;
+    flex: 1;
+    margin-right: 12px;
+  }
+
+  .price {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  .category-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  .card-footer {
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .id-chip {
+    font-family: monospace;
+    font-size: 10px;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  .pagination {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  button:hover:not(:disabled) { background: var(--accent-dim); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  button.secondary:hover:not(:disabled) { background: var(--border); }
+
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 80px;
+    color: var(--muted);
+  }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty {
+    text-align: center;
+    padding: 80px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 40px; margin-bottom: 12px; }
+
+  .page-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 0 4px;
+  }
+
+  @media (max-width: 600px) {
+    header, .controls, .main { padding-left: 16px; padding-right: 16px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛍️ Product Browser</h1>
+  <span class="badge">2M Products</span>
+</header>
+
+<div class="controls">
+  <div class="field">
+    <label>Category</label>
+    <select id="categorySelect">
+      <option value="">All Categories</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Per page</label>
+    <select id="limitSelect">
+      <option value="12">12</option>
+      <option value="20" selected>20</option>
+      <option value="50">50</option>
+    </select>
+  </div>
+  <div style="flex:1"></div>
+  <button class="secondary" onclick="resetAndLoad()">↺ Reset</button>
+</div>
+
+<div class="main">
+  <div class="status-bar">
+    <span class="dot"></span>
+    <span id="statusText">Loading products…</span>
+  </div>
+  <div id="productGrid" class="grid"></div>
+  <div class="pagination" id="paginationBar" style="display:none">
+    <button class="secondary" id="prevBtn" onclick="goBack()" disabled>← Previous</button>
+    <div class="page-info" id="pageInfo"></div>
+    <button id="nextBtn" onclick="loadNext()" disabled>Next →</button>
+  </div>
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  // Change this to your Render/deployed API URL when hosting.
+  const API_BASE = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+    ? "http://localhost:3000"
+    : "";   // same origin when served from the backend itself
+
+  // ── State ───────────────────────────────────────────────────────────────────
+  let currentPage = 1;
+  let cursorStack = [null];  // stack of cursors: index 0 = page 1 (no cursor)
+  let nextCursor = null;
+  let hasNextPage = false;
+  let loading = false;
+
+  const grid = document.getElementById("productGrid");
+  const statusText = document.getElementById("statusText");
+  const paginationBar = document.getElementById("paginationBar");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const pageInfo = document.getElementById("pageInfo");
+  const categorySelect = document.getElementById("categorySelect");
+  const limitSelect = document.getElementById("limitSelect");
+
+  // ── Init ────────────────────────────────────────────────────────────────────
+  async function init() {
+    await loadCategories();
+    await loadProducts(null);
+    categorySelect.addEventListener("change", resetAndLoad);
+    limitSelect.addEventListener("change", resetAndLoad);
+  }
+
+  async function loadCategories() {
+    try {
+      const res = await fetch(`${API_BASE}/api/products/categories`);
+      const { data } = await res.json();
+      data.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        categorySelect.appendChild(opt);
+      });
+    } catch (e) {
+      console.error("Failed to load categories", e);
+    }
+  }
+
+  function resetAndLoad() {
+    currentPage = 1;
+    cursorStack = [null];
+    nextCursor = null;
+    loadProducts(null);
+  }
+
+  async function loadProducts(cursor) {
+    if (loading) return;
+    loading = true;
+    setLoading(true);
+
+    const category = categorySelect.value;
+    const limit = limitSelect.value;
+    const params = new URLSearchParams({ limit });
+    if (category) params.set("category", category);
+    if (cursor) params.set("cursor", cursor);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/products?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+
+      renderProducts(json.data);
+      hasNextPage = json.pagination.has_next_page;
+      nextCursor = json.pagination.next_cursor;
+
+      const count = json.data.length;
+      const cat = category ? ` in "${category}"` : "";
+      statusText.textContent = `Showing ${count} products${cat} — Page ${currentPage}`;
+
+      updatePagination();
+    } catch (err) {
+      grid.innerHTML = `<div class="empty"><div class="icon">⚠️</div>Failed to load: ${err.message}</div>`;
+      statusText.textContent = "Error loading products";
+      paginationBar.style.display = "none";
+    } finally {
+      loading = false;
+      setLoading(false);
+    }
+  }
+
+  function loadNext() {
+    if (!hasNextPage || !nextCursor) return;
+    cursorStack.push(nextCursor);
+    currentPage++;
+    loadProducts(nextCursor);
+  }
+
+  function goBack() {
+    if (currentPage <= 1) return;
+    cursorStack.pop();               // remove current page's cursor
+    currentPage--;
+    const prevCursor = cursorStack[cursorStack.length - 1];
+    loadProducts(prevCursor || null);
+  }
+
+  function updatePagination() {
+    paginationBar.style.display = "flex";
+    prevBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = !hasNextPage;
+    pageInfo.textContent = `Page ${currentPage}`;
+  }
+
+  function renderProducts(products) {
+    if (!products.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="icon">📦</div>No products found.</div>`;
+      paginationBar.style.display = "none";
+      return;
+    }
+    grid.innerHTML = products.map(p => `
+      <div class="card">
+        <div class="card-top">
+          <div class="card-name">${escHtml(p.name)}</div>
+          <div class="price">$${parseFloat(p.price).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+        <div class="category-tag">${escHtml(p.category)}</div>
+        <div class="card-footer">
+          <span>Added ${formatDate(p.created_at)}</span>
+          <span class="id-chip">${p.id.slice(0, 8)}…</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function setLoading(on) {
+    if (on) {
+      grid.innerHTML = `<div class="loading" style="grid-column:1/-1"><div class="spinner"></div>Loading…</div>`;
+    }
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  init();
+</script>
+</body>
+</html>

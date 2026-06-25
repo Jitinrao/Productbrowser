@@ -1,0 +1,21 @@
+{
+  "name": "codevector-task",
+  "version": "1.0.0",
+  "description": "Product browser with stable cursor-based pagination",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "mongodb": "^6.8.0"
+  }
+}

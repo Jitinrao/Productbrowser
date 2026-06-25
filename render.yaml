@@ -1,0 +1,18 @@
+# render.yaml — tells Render how to deploy this service for free
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: codevector-product-browser
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        value: codevector
+      - key: NODE_ENV
+        value: production
